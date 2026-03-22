@@ -1,63 +1,45 @@
 const express = require('express');
-const cookieParser = require('cookie-parser');
-const csrf = require('csurf');
+const { JSDOM } = require('jsdom');
+const createDOMPurify = require('dompurify');
+const helmet = require('helmet');
 
 const app = express();
 
 const SECURE = 1;
 
-app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser());
+const window = new JSDOM('').window;
+const DOMPurify = createDOMPurify(window);
+
 app.set('view engine', 'ejs');
-
-let user = {
-    id: 1,
-    email: 'user@example.com'
-};
-
-const csrfProtection = csrf({ cookie: true });
+app.use(express.urlencoded({ extended: true }));
 
 if (SECURE) {
-    app.use(csrfProtection);
+  app.use(helmet.contentSecurityPolicy({
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"]
+    }
+  }));
 }
 
+const comments = [];
+
 app.get('/', (req, res) => {
-    res.render('profile', {
-        email: user.email,
-        secure: SECURE,
-        csrfToken: SECURE ? req.csrfToken() : null
-    });
+  res.render('index', { comments, secure: SECURE });
 });
 
-app.post('/update-email', (req, res, next) => {
-    const { email } = req.body;
-    
-    if (SECURE) {
-        const origin = req.get('Origin');
-        const referer = req.get('Referer');
-        
-        const isValidSource = (origin && origin === 'http://localhost:3000') || 
-                              (referer && referer.startsWith('http://localhost:3000/'));
-                              
-        if (!isValidSource && (origin || referer)) {
-            return res.status(403).send('Forbidden: Invalid Origin or Referer');
-        }
-        
-        if (!email || email.length > 100 || !email.includes('@')) {
-            return res.status(400).send('Bad Request: Invalid email format');
-        }
-    }
+app.post('/comment', (req, res) => {
+  let text = req.body.text || '';
 
-    user.email = email;
-    res.redirect('/');
-});
-
-app.use((err, req, res, next) => {
-    if (err.code === 'EBADCSRFTOKEN') {
-        res.status(403).send('Forbidden: Invalid CSRF Token');
-    } else {
-        next(err);
+  if (SECURE) {
+    if (text.length > 200) {
+      return res.redirect('/');
     }
+    text = DOMPurify.sanitize(text);
+  }
+
+  comments.push(text);
+  res.redirect('/');
 });
 
 app.listen(3000, () => console.log('Сервер запущен на http://localhost:3000'));
