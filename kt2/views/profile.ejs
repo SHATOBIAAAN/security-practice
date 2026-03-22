@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title><%= secure ? 'Защищено от CSRF' : 'Уязвимо к CSRF' %></title>
+</head>
+<body>
+  <% if (secure) { %>
+    <div style="background-color: #d4edda; color: #155724; padding: 10px; margin-bottom: 20px;">
+      Защита включена: CSRF-токен + Origin check
+    </div>
+  <% } %>
+
+  <h1>Ваш профиль</h1>
+  <p>Текущий email: <%= email %></p>
+  
+  <h2>Сменить email</h2>
+  <form action="/update-email" method="POST">
+    <% if (secure) { %>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% } %>
+    <input type="email" name="email" required>
+    <button type="submit">Обновить</button>
+  </form>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title><%= secure ? 'Защищено от XSS' : 'Уязвимо к XSS' %></title>
+</head>
+<body>
+  <h1><%= secure ? 'Защищено от XSS' : 'Уязвимо к XSS' %></h1>
+  
+  <% if (secure) { %>
+    <div style="background-color: #d4edda; color: #155724; padding: 10px; margin-bottom: 20px; border: 1px solid #c3e6cb; border-radius: 4px;">
+      Защита включена: DOMPurify + CSP + EJS escaping
+    </div>
+  <% } %>
+
+  <form action="/comment" method="POST">
+    <textarea name="text" required rows="4" cols="50"></textarea>
+    <br>
+    <button type="submit">Отправить</button>
+  </form>
+
+  <h2>Комментарии:</h2>
+  <% comments.forEach(comment => { %>
+    <div style="margin-bottom: 10px; padding: 10px; border: 1px solid #ccc;">
+      <% if (secure) { %>
+        <%= comment %>
+      <% } else { %>
+        <%- comment %>
+      <% } %>
+    </div>
+  <% }); %>
+</body>
+</html>
